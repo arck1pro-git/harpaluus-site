@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import Image from "next/image";
 
 import { TituloComDestaque } from "./com-destaque";
@@ -17,6 +17,11 @@ const PARALLAX = 0.18;
  * A entrada é encenada — a foto assenta de 1.045 para 1 enquanto filete,
  * headline, texto e CTA sobem em cascata. Nada acontece em menos de 1s: a
  * sensação de calma vem da duração, não do movimento.
+ *
+ * A cascata é animação de CSS (`.cena` e `.cena-imagem`, em globals.css), e
+ * não transição disparada por estado: ela começa na primeira pintura, sem
+ * esperar o JavaScript da página baixar e hidratar. Antes o título ficava
+ * invisível até a hidratação — no celular, segundos de hero vazio.
  */
 export function Hero({
   conteudo: hero = heroPt,
@@ -28,14 +33,6 @@ export function Hero({
 } = {}) {
   const imagem = useRef<HTMLDivElement>(null);
   const indicador = useRef<HTMLAnchorElement>(null);
-  const [emCena, setEmCena] = useState(false);
-
-  // Um quadro depois da montagem: garante que o estado inicial (foto ampliada,
-  // texto deslocado) chegou a ser pintado antes de a transição começar.
-  useEffect(() => {
-    const id = requestAnimationFrame(() => setEmCena(true));
-    return () => cancelAnimationFrame(id);
-  }, []);
 
   useEffect(() => {
     const node = imagem.current;
@@ -75,19 +72,24 @@ export function Hero({
   return (
     <section
       id="hero"
-      data-cena={emCena}
       // `svh`, não `vh`: no celular o `100vh` conta a tela sem a barra de
       // endereço, e o botão do hero caía para baixo dela
       className="relative h-svh w-full overflow-hidden rounded-b-4xl bg-azul-escuro"
     >
       <div ref={imagem} className="absolute inset-0 will-change-transform">
-        <div className="cena-imagem h-full w-full">
+        {/* `relative`: a imagem com `fill` se posiciona por este bloco */}
+        <div className="cena-imagem relative h-full w-full">
           <Image
             src={hero.image.src}
             alt={hero.image.alt}
             fill
             preload
             sizes="100vw"
+            // a foto fica sob a sombra preta e o véu azul logo abaixo, que
+            // escondem a compressão do 60 (qualidades em next.config.ts)
+            quality={60}
+            placeholder={hero.image.blur ? "blur" : "empty"}
+            blurDataURL={hero.image.blur}
             className="object-cover"
             style={{ objectPosition: hero.image.position }}
           />

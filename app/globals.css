@@ -412,51 +412,51 @@ html {
    Sequência cinematográfica em cascata: filete → headline → texto → CTA.
    O atraso de cada peça vem do próprio elemento (--cena-delay), então a
    coreografia é legível no JSX e não depende de JavaScript por quadro.
+
+   São animações, não transições: começam na primeira pintura do HTML, sem
+   esperar o JavaScript hidratar a página para ligar um estado. O `both`
+   segura o quadro inicial durante o atraso de cada peça.
    ------------------------------------------------------------------------- */
 
 .cena {
-  opacity: 0;
-  transform: translateY(22px);
-  transition:
-    opacity 1.2s var(--ease-cena),
-    transform 1.2s var(--ease-cena);
-  transition-delay: var(--cena-delay, 0ms);
-}
-
-[data-cena="true"] .cena {
-  opacity: 1;
-  transform: none;
+  animation: cena-entra 1.2s var(--ease-cena) var(--cena-delay, 0ms) both;
 }
 
 /* o filete dourado se desenha em vez de deslizar */
 .cena-filete {
-  transform: scaleX(0);
   transform-origin: left center;
-  transition: transform 1.1s var(--ease-cena);
-  transition-delay: var(--cena-delay, 0ms);
-}
-
-[data-cena="true"] .cena-filete {
-  transform: scaleX(1);
+  animation: cena-desenha 1.1s var(--ease-cena) var(--cena-delay, 0ms) both;
 }
 
 /* a foto assenta lentamente enquanto o texto entra */
 .cena-imagem {
-  transform: scale(1.045);
-  transition: transform 2.4s var(--ease-cena);
+  animation: cena-assenta 2.4s var(--ease-cena) both;
 }
 
-[data-cena="true"] .cena-imagem {
-  transform: scale(1);
+@keyframes cena-entra {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+}
+
+@keyframes cena-desenha {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes cena-assenta {
+  from {
+    transform: scale(1.045);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .cena,
   .cena-filete,
   .cena-imagem {
-    opacity: 1;
-    transform: none;
-    transition: none;
+    animation: none;
   }
 }
 

@@ -118,7 +118,28 @@ export function PilaresSection({
       parado = false;
     };
 
-    frame = requestAnimationFrame(quadro);
+    // O laço só roda com a lista na tela (com 200px de folga, para ela já
+    // estar andando quando aparece). Antes ele seguia a cada quadro pela
+    // página inteira, mesmo com a seção lá atrás, disputando a thread
+    // principal com a rolagem e os cliques. O observador chama uma vez logo
+    // ao começar, com o estado atual, e é isso que dá a partida.
+    const vigia = new IntersectionObserver(
+      ([entrada]) => {
+        if (entrada.isIntersecting) {
+          if (frame) return;
+          // sem `anterior`, o primeiro quadro depois da pausa não anda: o
+          // tempo fora da tela não vira um salto
+          anterior = 0;
+          frame = requestAnimationFrame(quadro);
+        } else if (frame) {
+          cancelAnimationFrame(frame);
+          frame = 0;
+        }
+      },
+      { rootMargin: "200px 0px" }
+    );
+    vigia.observe(janelaEl);
+
     janelaEl.addEventListener("wheel", aoGirar, { passive: false });
     janelaEl.addEventListener("pointerenter", pausar);
     janelaEl.addEventListener("pointerleave", seguir);
@@ -126,6 +147,7 @@ export function PilaresSection({
     janelaEl.addEventListener("focusout", seguir);
 
     return () => {
+      vigia.disconnect();
       cancelAnimationFrame(frame);
       janelaEl.removeEventListener("wheel", aoGirar);
       janelaEl.removeEventListener("pointerenter", pausar);

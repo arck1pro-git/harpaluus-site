@@ -15,10 +15,18 @@ import { descricao, marca, SITE_URL } from "./components/landing/site-config";
  * itálica, a começar pelo h1 do hero, na primeira tela. Por isso os dois
  * cortes ficam no preload. Sem o arquivo itálico, o navegador inclinaria a
  * Playfair normal à força, e o desenho do itálico de verdade é outro.
+ *
+ * Só o peso 400: é o único que o site usa (títulos no peso normal, ver
+ * `landing/tipografia.ts`). Sem o `weight`, o Next baixava a fonte variável,
+ * do 400 ao 900, e os dois arquivos pré-carregados somavam ~77 KB disputando
+ * banda com a foto do hero logo na abertura. Se um dia entrar outro peso de
+ * Playfair, ele precisa ser listado aqui; senão o navegador engrossa o 400 à
+ * força.
  */
 const playfair = Playfair_Display({
   variable: "--font-playfair",
   subsets: ["latin"],
+  weight: "400",
   style: ["normal", "italic"],
 });
 

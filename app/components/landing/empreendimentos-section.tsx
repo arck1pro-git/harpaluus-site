@@ -26,6 +26,9 @@ function Tile({
         alt={imagem.alt}
         fill
         sizes={sizes}
+        // a prévia borrada ocupa o tile enquanto a foto baixa (ver site-config)
+        placeholder={imagem.blur ? "blur" : "empty"}
+        blurDataURL={imagem.blur}
         className="object-cover transition-transform duration-[1200ms] ease-out group-hover:scale-[1.03]"
         style={{ objectPosition: imagem.position }}
       />

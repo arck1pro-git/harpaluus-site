@@ -20,6 +20,13 @@ const nextConfig: NextConfig = {
   images: {
     formats: ["image/avif", "image/webp"],
     minimumCacheTTL: 2678400,
+    /**
+     * Qualidades aceitas pelo otimizador (a partir do Next 16 a lista é
+     * obrigatória; o padrão é só 75). O 60 é da foto do hero: ela fica sob
+     * uma sombra preta de 55% e um véu azul, que escondem a compressão, e é
+     * a imagem que define a primeira pintura da página.
+     */
+    qualities: [60, 75],
   },
 
   turbopack: {

@@ -6,8 +6,19 @@
  *
  * Todas as imagens ficam concentradas aqui: para trocar qualquer foto basta
  * alterar `src` (arquivo em /public) e, se necessário, `position`, que define
- * o enquadramento do recorte (CSS object-position).
+ * o enquadramento do recorte (CSS object-position). As fotos grandes também
+ * são importadas abaixo, só para o `blur`: trocar a foto pede trocar o
+ * import junto.
  */
+
+/* O import estático dá ao `next/image` a prévia borrada de cada foto, gerada
+   no build (uma miniatura de 8px em base64, ~300 bytes). Ela aparece na hora,
+   no lugar do bloco escuro que ficava enquanto a foto baixava. O `src`
+   continua sendo o caminho em /public, que as LPs e os rascunhos também
+   usam. */
+import fotoHero from "../../../public/fotos/tourmaline4.jpg";
+import fotoLounge from "../../../public/fotos/tourmaline2.jpg";
+import fotoTorre from "../../../public/fotos/tourmaline3.jpg";
 
 export type NavItem = {
   label: string;
@@ -30,6 +41,8 @@ export type SiteImage = {
   alt: string;
   /** object-position do recorte, ex.: "center 55%" */
   position: string;
+  /** prévia borrada (data URL) mostrada enquanto a foto baixa */
+  blur?: string;
 };
 
 export const marca = "Amaan Incorporadora";
@@ -165,6 +178,7 @@ export const hero = {
     src: "/fotos/tourmaline4.jpg",
     alt: "Rooftop de empreendimento da Amaan ao pôr do sol, com a cidade e o mar ao fundo",
     position: "center 55%",
+    blur: fotoHero.blurDataURL,
   } satisfies SiteImage,
   titulo: "Confiança para construir o que permanece.",
   /* trecho do título que sai em dourado itálico (`TituloComDestaque`, em
@@ -289,11 +303,13 @@ export const empreendimentos = {
       src: "/fotos/tourmaline2.jpg",
       alt: "Lounge gourmet do Tourmaline Tower, com vista panorâmica para o mar",
       position: "38% center",
+      blur: fotoLounge.blurDataURL,
     },
     {
       src: "/fotos/tourmaline3.jpg",
       alt: "Torre iluminada ao entardecer",
       position: "center 40%",
+      blur: fotoTorre.blurDataURL,
     },
   ] satisfies SiteImage[],
 };
