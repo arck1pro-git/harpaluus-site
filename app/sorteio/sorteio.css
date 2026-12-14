@@ -1,0 +1,1176 @@
+/* ---------------------------------------------------------------------------
+   /sorteio
+   Tela escura no azul da marca, roleta ao centro, dourados nos detalhes.
+   Tudo na roleta é medido em --tam (o diâmetro da peça inteira, viewBox 220),
+   então ela escala inteira do celular ao telão.
+
+   Dois arranjos: empilhado (celular e janela em pé) e palco (tela deitada,
+   a partir de 900px): a roleta ocupa a altura toda e o resto vai para os
+   cantos.
+   ------------------------------------------------------------------------- */
+
+.sorteio {
+  --s-azul-escuro: #111729;
+  --s-creme: #f5e7d2;
+  --s-pedra-claro: #dde3ed;
+  --s-dourado-escuro: #8d6936;
+  --s-dourado-medio: #caa063;
+  --s-dourado-claro: #f0c991;
+  --s-margem: clamp(20px, 3.5vh, 40px);
+  /* empilhado: sobra altura para logo, botão, histórico e controles */
+  --tam: clamp(240px, min(100dvh - 410px, 92vw), 760px);
+
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-rows: auto 1fr auto auto;
+  min-height: 100dvh;
+  overflow: hidden;
+  color: var(--s-creme);
+  font-family: var(--font-inter), system-ui, sans-serif;
+  background:
+    radial-gradient(ellipse 60% 55% at 50% 47%, rgb(47 66 104 / 0.55) 0%, transparent 70%),
+    radial-gradient(ellipse 120% 90% at 50% 40%, #16203b 0%, #0e1426 55%, #070b16 100%);
+}
+
+/* grão de filme bem leve: tira o aspecto chapado do degradê */
+.sorteio::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  opacity: 0.06;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.sorteio-poeira {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* --- topo ---------------------------------------------------------------- */
+
+.sorteio-topo {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: var(--s-margem) var(--gutter) 0;
+  transition: opacity 0.8s var(--ease-editorial);
+}
+
+.sorteio-logo {
+  width: auto;
+  height: clamp(26px, 3.6vh, 40px);
+}
+
+.sorteio-titulo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.sorteio-rotulo {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  color: var(--s-dourado-claro);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.46em;
+  text-transform: uppercase;
+  /* o espaçamento entra depois da última letra também: compensa */
+  margin-right: -0.46em;
+}
+
+.sorteio-rotulo::before,
+.sorteio-rotulo::after {
+  content: "";
+  width: 40px;
+  height: 1px;
+  background: linear-gradient(to right, transparent, var(--s-dourado-medio));
+}
+
+.sorteio-rotulo::after {
+  background: linear-gradient(to left, transparent, var(--s-dourado-medio));
+  margin-left: -0.46em;
+}
+
+.sorteio-faixa {
+  font-size: 0.75rem;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  color: rgb(221 227 237 / 0.5);
+}
+
+/* --- palco --------------------------------------------------------------- */
+
+.sorteio-palco {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(18px, 3vh, 30px);
+  padding: clamp(16px, 3vh, 28px) var(--gutter);
+}
+
+/* --- roleta -------------------------------------------------------------- */
+
+.roleta {
+  position: relative;
+  width: var(--tam);
+  aspect-ratio: 1;
+  /* a "câmera" chega um pouco mais perto durante o giro */
+  scale: 1;
+  transition: scale 1.6s var(--ease-cena);
+}
+
+.sorteio[data-fase="girando"] .roleta {
+  scale: 1.025;
+}
+
+.roleta > * {
+  position: absolute;
+}
+
+.roleta-camada {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* holofote: durante o giro, a sala em volta escurece */
+.roleta-foco {
+  inset: -160%;
+  pointer-events: none;
+  background: radial-gradient(circle, transparent 19%, rgb(3 5 12 / 0.62) 33%);
+  opacity: 0;
+  transition: opacity 1.4s var(--ease-editorial);
+}
+
+.sorteio[data-fase="girando"] .roleta-foco {
+  opacity: 1;
+}
+
+/* anéis concêntricos em volta: o eco dos círculos do símbolo */
+.roleta-aneis {
+  inset: -90%;
+  pointer-events: none;
+  background: repeating-radial-gradient(
+    circle at center,
+    transparent 0,
+    transparent calc(var(--tam) * 0.13 - 1px),
+    rgb(240 201 145 / 0.075) calc(var(--tam) * 0.13 - 1px),
+    rgb(240 201 145 / 0.075) calc(var(--tam) * 0.13)
+  );
+  mask-image: radial-gradient(circle at center, transparent 23%, #000 27%, rgb(0 0 0 / 0.4) 45%, transparent 64%);
+}
+
+.roleta-halo {
+  inset: -22%;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(
+    circle,
+    rgb(202 160 99 / 0.32) 0%,
+    rgb(202 160 99 / 0.1) 38%,
+    transparent 66%
+  );
+  opacity: 0.5;
+  transition: opacity 1.2s var(--ease-editorial);
+}
+
+.sorteio[data-fase="girando"] .roleta-halo {
+  opacity: 1;
+}
+
+.sorteio[data-fase="revelado"] .roleta-halo {
+  animation: halo-clarao 1.9s var(--ease-cena) both;
+}
+
+@keyframes halo-clarao {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  18% {
+    opacity: 1;
+    transform: scale(1.16);
+    filter: brightness(1.8);
+  }
+  100% {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+}
+
+.roleta-sombra {
+  inset: 4.545%;
+  border-radius: 50%;
+  box-shadow:
+    0 40px 90px -20px rgb(0 0 0 / 0.8),
+    0 0 0 1px rgb(240 201 145 / 0.08);
+}
+
+/* lâmpadas do aro */
+.luz {
+  --atraso: 0s;
+  opacity: 0.14;
+  animation: luz-corre 2.4s linear infinite;
+  animation-delay: var(--atraso);
+}
+
+@keyframes luz-corre {
+  0% {
+    opacity: 1;
+  }
+  10% {
+    opacity: 0.6;
+  }
+  32%,
+  100% {
+    opacity: 0.14;
+  }
+}
+
+/* no giro, quem acende é o laço de animação (o inline precisa vencer) */
+.sorteio[data-fase="girando"] .luz {
+  animation: none;
+}
+
+/* depois do sorteio, pisca-pisca alternado de festa */
+.sorteio[data-fase="revelado"] .luz {
+  animation: luz-festa 0.5s ease-in-out infinite alternate;
+  animation-delay: 0s;
+}
+
+.sorteio[data-fase="revelado"] .luz:nth-child(odd) {
+  animation-delay: -0.5s;
+}
+
+@keyframes luz-festa {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.12;
+  }
+}
+
+.roleta-disco,
+.roleta-trilho {
+  will-change: transform;
+}
+
+.roleta-borrao {
+  opacity: 0;
+  pointer-events: none;
+  will-change: opacity;
+}
+
+/* o círculo do símbolo tem 76% da imagem: assim ele encosta no raio 58 */
+.roleta-simbolo {
+  left: 50%;
+  top: 50%;
+  width: 69.36%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  will-change: transform;
+}
+
+.roleta-simbolo-giro {
+  width: 100%;
+  height: 100%;
+  animation: gira-devagar 120s linear infinite;
+}
+
+.roleta-simbolo-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 0 calc(var(--tam) * 0.012) rgb(240 201 145 / 0.3));
+}
+
+@keyframes gira-devagar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* rastro da bola: um arco de luz atrás dela, no sentido do giro */
+.roleta-rastro {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    rgb(245 231 210 / 0.8) 0deg,
+    rgb(240 201 145 / 0) var(--rastro, 0deg),
+    transparent 0
+  );
+  mask-image: radial-gradient(circle closest-side, transparent 80%, #000 80.8%, #000 84.6%, transparent 85.4%);
+}
+
+.roleta-bola {
+  position: absolute;
+  left: 50%;
+  top: 8.636%;
+  width: 2.636%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff 0%, #f5e7d2 22%, #caa063 58%, #6e5029 100%);
+  box-shadow:
+    0 0 calc(var(--tam) * 0.018) calc(var(--tam) * 0.003) rgb(240 201 145 / 0.6),
+    0 2px 4px rgb(0 0 0 / 0.5);
+}
+
+.roleta-onda {
+  left: 50%;
+  top: 50%;
+  width: 40%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  border: 1.5px solid rgb(240 201 145 / 0.75);
+  pointer-events: none;
+  animation: onda 1.9s var(--ease-cena) both;
+}
+
+.roleta-onda-2 {
+  animation-delay: 0.24s;
+}
+
+@keyframes onda {
+  from {
+    transform: scale(1);
+    opacity: 0.95;
+  }
+  to {
+    transform: scale(2.7);
+    opacity: 0;
+  }
+}
+
+/* visor: raio 44 de 110, com folga para as pontas das pétalas em volta */
+.roleta-medalhao {
+  left: 50%;
+  top: 50%;
+  width: 40%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 50%;
+  border: max(2px, calc(var(--tam) * 0.0045)) solid transparent;
+  background:
+    radial-gradient(circle at 50% 28%, #27395f 0%, #172240 50%, #0c1222 100%) padding-box,
+    linear-gradient(140deg, #fbe6c2 0%, #caa063 32%, #6e5029 58%, #f0c991 100%) border-box;
+  box-shadow:
+    0 18px 40px -10px rgb(0 0 0 / 0.85),
+    0 0 0 calc(var(--tam) * 0.012) rgb(11 16 32 / 0.75),
+    0 0 0 calc(var(--tam) * 0.015) rgb(240 201 145 / 0.28),
+    inset 0 -12px 26px rgb(0 0 0 / 0.45),
+    inset 0 2px 0 rgb(255 255 255 / 0.07);
+}
+
+/* filete fino por dentro da borda */
+.roleta-medalhao::before {
+  content: "";
+  position: absolute;
+  inset: 7%;
+  border-radius: 50%;
+  border: 1px solid rgb(240 201 145 / 0.18);
+}
+
+.roleta-numero-caixa {
+  display: grid;
+  place-items: center;
+  transition: filter 0.8s var(--ease-editorial);
+}
+
+.sorteio[data-fase="revelado"] .roleta-numero-caixa {
+  filter: drop-shadow(0 0 calc(var(--tam) * 0.035) rgb(240 201 145 / 0.55));
+}
+
+.roleta-numero {
+  display: block;
+  padding: 0.04em 0.06em 0.1em;
+  font-family: var(--font-playfair), Georgia, serif;
+  font-size: calc(var(--tam) * 0.235);
+  font-weight: 400;
+  line-height: 1;
+  font-variant-numeric: lining-nums;
+  background: linear-gradient(180deg, #fde9c6 0%, #f0c991 34%, #caa063 66%, #9a7440 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  will-change: transform, opacity;
+}
+
+.roleta-numero[data-vazio="true"] {
+  font-style: italic;
+  animation: respira 3.4s ease-in-out infinite;
+}
+
+@keyframes respira {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+
+/* reflexo de vidro sobre a peça inteira */
+.roleta-brilho {
+  inset: 4.545%;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle at 32% 20%, rgb(255 255 255 / 0.09), transparent 52%);
+}
+
+.roleta-ponteiro {
+  overflow: visible;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.6));
+}
+
+/* --- botão --------------------------------------------------------------- */
+
+.sorteio-acoes {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.botao-sortear {
+  position: relative;
+  overflow: hidden;
+  min-width: min(320px, 80vw);
+  padding: 21px 48px;
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  color: var(--s-azul-escuro);
+  cursor: pointer;
+  background: linear-gradient(100deg, #f7dcae 0%, #f0c991 22%, #caa063 60%, #af8951 100%);
+  box-shadow:
+    0 16px 36px -14px rgb(240 201 145 / 0.6),
+    inset 0 1px 0 rgb(255 255 255 / 0.55),
+    inset 0 -2px 0 rgb(110 80 41 / 0.35);
+  transition:
+    transform 0.35s var(--ease-editorial),
+    box-shadow 0.35s var(--ease-editorial),
+    filter 0.35s var(--ease-editorial);
+}
+
+.botao-sortear span {
+  position: relative;
+  z-index: 1;
+  margin-right: -0.34em;
+}
+
+/* brilho que varre o botão de tempos em tempos, chamando o clique */
+.botao-sortear::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.55) 50%, transparent 65%);
+  transform: translateX(-120%);
+  animation: varre 4.5s var(--ease-editorial) 1.6s infinite;
+}
+
+@keyframes varre {
+  0% {
+    transform: translateX(-120%);
+  }
+  30%,
+  100% {
+    transform: translateX(120%);
+  }
+}
+
+.botao-sortear:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow:
+    0 22px 46px -14px rgb(240 201 145 / 0.8),
+    inset 0 1px 0 rgb(255 255 255 / 0.6),
+    inset 0 -2px 0 rgb(110 80 41 / 0.35);
+}
+
+.botao-sortear:active:not(:disabled) {
+  transform: translateY(0) scale(0.985);
+}
+
+.botao-sortear:disabled {
+  cursor: default;
+  filter: saturate(0.55) brightness(0.72);
+}
+
+.botao-sortear:disabled::after {
+  animation: none;
+  opacity: 0;
+}
+
+.botao-sortear[data-girando="true"] {
+  filter: none;
+  animation: pulsa 1.1s ease-in-out infinite;
+}
+
+@keyframes pulsa {
+  0%,
+  100% {
+    box-shadow:
+      0 16px 36px -14px rgb(240 201 145 / 0.45),
+      inset 0 1px 0 rgb(255 255 255 / 0.55);
+  }
+  50% {
+    box-shadow:
+      0 16px 50px -10px rgb(240 201 145 / 0.85),
+      inset 0 1px 0 rgb(255 255 255 / 0.55);
+  }
+}
+
+/* a dica do teclado só faz sentido no palco (tela grande, com teclado) */
+.sorteio-dica {
+  display: none;
+}
+
+.sorteio-dica kbd {
+  margin-right: 6px;
+  padding: 3px 8px;
+  border: 1px solid rgb(240 201 145 / 0.25);
+  border-bottom-width: 2px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  color: rgb(245 231 210 / 0.75);
+}
+
+/* --- histórico ----------------------------------------------------------- */
+
+.sorteio-base {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 0 var(--gutter) 18px;
+  transition: opacity 0.8s var(--ease-editorial);
+}
+
+/* durante o giro, só a roleta fica acesa */
+.sorteio[data-fase="girando"] .sorteio-topo,
+.sorteio[data-fase="girando"] .sorteio-base,
+.sorteio[data-fase="girando"] .sorteio-controles,
+.sorteio[data-fase="girando"] .sorteio-dica {
+  opacity: 0.25;
+}
+
+.historico-cabeca {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: rgb(221 227 237 / 0.55);
+}
+
+.historico-conta {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: 0.12em;
+  color: var(--s-dourado-claro);
+}
+
+.historico {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.historico-item {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 5px;
+  width: 48px;
+  height: 56px;
+  border: 1px solid rgb(240 201 145 / 0.2);
+  background: rgb(17 23 41 / 0.55);
+  backdrop-filter: blur(4px);
+}
+
+.historico-ordem {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 9px;
+  line-height: 1;
+  letter-spacing: 0.1em;
+  color: rgb(240 201 145 / 0.6);
+}
+
+.historico-numero {
+  font-family: var(--font-playfair), Georgia, serif;
+  font-size: 23px;
+  line-height: 1;
+  color: var(--s-creme);
+}
+
+.historico-item[data-ultimo="true"] {
+  border-color: rgb(240 201 145 / 0.75);
+  box-shadow:
+    0 0 24px -6px rgb(240 201 145 / 0.6),
+    inset 0 0 14px rgb(240 201 145 / 0.08);
+  animation: chega 0.8s var(--ease-cena) 0.3s both;
+}
+
+.historico-item[data-ultimo="true"] .historico-numero {
+  color: var(--s-dourado-claro);
+}
+
+@keyframes chega {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.8);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.historico-vazio {
+  display: grid;
+  place-items: center;
+  min-height: 56px;
+  font-size: 0.8125rem;
+  color: rgb(221 227 237 / 0.4);
+  text-align: center;
+}
+
+.historico-aviso {
+  max-width: 28ch;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--s-dourado-claro);
+  text-align: center;
+}
+
+/* --- controles ----------------------------------------------------------- */
+
+.sorteio-controles {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  padding: 0 var(--gutter) 24px;
+  transition: opacity 0.8s var(--ease-editorial);
+}
+
+.controle,
+.chave {
+  height: 38px;
+  border: 1px solid rgb(240 201 145 / 0.18);
+  background: rgb(17 23 41 / 0.4);
+  color: rgb(245 231 210 / 0.78);
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  transition:
+    color 0.3s var(--ease-editorial),
+    border-color 0.3s var(--ease-editorial),
+    opacity 0.3s var(--ease-editorial);
+}
+
+.controle {
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+}
+
+.chave {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px 0 12px;
+  font-family: inherit;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.controle:hover:not(:disabled),
+.chave:hover:not(:disabled) {
+  border-color: rgb(240 201 145 / 0.6);
+  color: var(--s-dourado-claro);
+}
+
+.controle:disabled,
+.chave:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.chave-trilho {
+  position: relative;
+  width: 28px;
+  height: 16px;
+  border-radius: 999px;
+  background: rgb(163 170 186 / 0.25);
+  transition: background 0.3s var(--ease-editorial);
+}
+
+.chave-trilho::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--s-pedra-claro);
+  transition:
+    transform 0.3s var(--ease-editorial),
+    background 0.3s var(--ease-editorial);
+}
+
+.chave[aria-checked="true"] .chave-trilho {
+  background: linear-gradient(90deg, var(--s-dourado-medio), var(--s-dourado-claro));
+}
+
+.chave[aria-checked="true"] .chave-trilho::after {
+  transform: translateX(12px);
+  background: var(--s-azul-escuro);
+}
+
+/* --- palco: tela deitada ------------------------------------------------- */
+
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) {
+  .sorteio {
+    /* a roleta toma a altura inteira; as laterais guardam ~260px cada */
+    --tam: clamp(300px, min(100dvh - 150px, 100vw - 520px), 960px);
+    grid-template-rows: 1fr;
+  }
+
+  .sorteio-topo {
+    position: absolute;
+    top: var(--s-margem);
+    left: var(--gutter);
+    align-items: flex-start;
+    gap: 18px;
+    padding: 0;
+  }
+
+  .sorteio-logo {
+    height: clamp(30px, 4.4vh, 48px);
+  }
+
+  .sorteio-titulo {
+    align-items: flex-start;
+  }
+
+  .sorteio-rotulo::before {
+    display: none;
+  }
+
+  .sorteio-palco {
+    padding-block: clamp(16px, 2.5vh, 28px);
+  }
+
+  .sorteio-base {
+    position: absolute;
+    left: var(--gutter);
+    bottom: var(--s-margem);
+    width: calc((100vw - var(--tam)) / 2 - var(--gutter) * 1.5);
+    max-width: 380px;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 0;
+  }
+
+  .historico {
+    justify-content: flex-start;
+  }
+
+  .historico-item {
+    width: 56px;
+    height: 66px;
+  }
+
+  .historico-numero {
+    font-size: 28px;
+  }
+
+  .historico-vazio,
+  .historico-aviso {
+    min-height: 0;
+    text-align: left;
+    place-items: start;
+  }
+
+  .sorteio-controles {
+    position: absolute;
+    top: var(--s-margem);
+    right: var(--gutter);
+    padding: 0;
+  }
+
+  .sorteio-dica {
+    display: block;
+    position: absolute;
+    right: var(--gutter);
+    bottom: var(--s-margem);
+    z-index: 2;
+    font-size: 0.75rem;
+    color: rgb(221 227 237 / 0.45);
+    transition: opacity 0.8s var(--ease-editorial);
+  }
+}
+
+/* --- revelação em tela cheia --------------------------------------------- */
+
+.revelacao {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  cursor: pointer;
+  background: radial-gradient(circle at 50% 46%, rgb(22 32 59 / 0.78) 0%, rgb(5 8 16 / 0.93) 72%);
+  backdrop-filter: blur(14px) saturate(1.15);
+  animation: revelacao-entra 0.7s var(--ease-cena) both;
+}
+
+.revelacao[data-estado="fechando"] {
+  pointer-events: none;
+  animation: revelacao-sai 0.45s var(--ease-editorial) both;
+}
+
+@keyframes revelacao-entra {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes revelacao-sai {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* raios dourados girando atrás do número */
+.revelacao-raios {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 190vmax;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  pointer-events: none;
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgb(240 201 145 / 0.17) 0deg 4deg,
+    transparent 4deg 15deg
+  );
+  mask-image: radial-gradient(circle, #000 0%, rgb(0 0 0 / 0.55) 14%, transparent 38%);
+  animation:
+    raios-abrem 1.4s var(--ease-cena) both,
+    gira-devagar 70s linear infinite;
+}
+
+@keyframes raios-abrem {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+.revelacao-simbolo {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: min(125dvh, 125vw);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  pointer-events: none;
+  opacity: 0.11;
+  animation: gira-devagar 160s linear infinite reverse;
+}
+
+.revelacao-simbolo img {
+  width: 100%;
+  height: 100%;
+}
+
+.revelacao-conteudo {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  translate: 0 -2vh;
+}
+
+.revelacao-rotulo {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  color: var(--s-dourado-claro);
+  font-size: clamp(0.75rem, 0.55rem + 0.6vw, 1.125rem);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.5em;
+  margin-right: -0.5em;
+  text-transform: uppercase;
+  animation: aparece 0.9s var(--ease-cena) 0.35s both;
+}
+
+.revelacao-rotulo::before,
+.revelacao-rotulo::after {
+  content: "";
+  width: clamp(36px, 6vw, 90px);
+  height: 1px;
+  background: linear-gradient(to right, transparent, var(--s-dourado-medio));
+}
+
+.revelacao-rotulo::after {
+  background: linear-gradient(to left, transparent, var(--s-dourado-medio));
+  margin-left: -0.5em;
+}
+
+.revelacao-numero-caixa {
+  filter: drop-shadow(0 0 0.06em rgb(240 201 145 / 0.5)) drop-shadow(0 0.03em 0.02em rgb(0 0 0 / 0.55));
+  font-size: min(56dvh, 62vw);
+  line-height: 0.92;
+  margin: 0.04em 0 0.05em;
+}
+
+.revelacao-numero {
+  display: block;
+  padding: 0 0.04em 0.06em;
+  font-family: var(--font-playfair), Georgia, serif;
+  font-weight: 400;
+  font-variant-numeric: lining-nums;
+  background: linear-gradient(
+    100deg,
+    #9a7440 0%,
+    #f0c991 28%,
+    #fff4de 44%,
+    #f0c991 56%,
+    #caa063 76%,
+    #8d6936 100%
+  );
+  background-size: 260% 100%;
+  background-position: 100% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  animation:
+    numero-entra 1.3s var(--ease-cena) both,
+    numero-brilha 3.6s ease-in-out 1s infinite;
+}
+
+@keyframes numero-entra {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+    filter: blur(28px);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(1.07);
+    filter: blur(0);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+    filter: blur(0);
+  }
+}
+
+@keyframes numero-brilha {
+  0% {
+    background-position: 100% 0;
+  }
+  45%,
+  100% {
+    background-position: 0% 0;
+  }
+}
+
+.revelacao-ordem {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: clamp(0.6875rem, 0.55rem + 0.35vw, 0.9375rem);
+  line-height: 1;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgb(245 231 210 / 0.7);
+  animation: aparece 0.9s var(--ease-cena) 0.7s both;
+}
+
+.revelacao-continuar {
+  position: absolute;
+  left: 50%;
+  bottom: var(--s-margem, 32px);
+  translate: -50% 0;
+  padding: 10px 16px;
+  font-family: inherit;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  color: rgb(221 227 237 / 0.55);
+  cursor: pointer;
+  animation:
+    aparece 0.9s var(--ease-cena) 1.6s both,
+    respira 3s ease-in-out 2.5s infinite;
+}
+
+@keyframes aparece {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* --- confete ------------------------------------------------------------- */
+
+.sorteio-confete {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* --- entrada da página --------------------------------------------------- */
+
+.entra-topo {
+  animation: entra-de-cima 1s var(--ease-cena) 0.1s both;
+}
+
+.entra-roleta {
+  animation: entra-roleta 1.6s var(--ease-cena) 0.15s both;
+}
+
+.entra-acoes {
+  animation: entra-de-baixo 1s var(--ease-cena) 0.55s both;
+}
+
+.entra-base {
+  animation: entra-de-baixo 1s var(--ease-cena) 0.7s both;
+}
+
+@keyframes entra-de-cima {
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes entra-de-baixo {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes entra-roleta {
+  from {
+    opacity: 0;
+    transform: scale(0.88) rotate(-14deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .entra-topo,
+  .entra-roleta,
+  .entra-acoes,
+  .entra-base,
+  .luz,
+  .sorteio[data-fase="revelado"] .luz,
+  .roleta-simbolo-giro,
+  .roleta-numero[data-vazio="true"],
+  .botao-sortear::after,
+  .botao-sortear[data-girando="true"],
+  .sorteio[data-fase="revelado"] .roleta-halo,
+  .historico-item[data-ultimo="true"],
+  .revelacao,
+  .revelacao-raios,
+  .revelacao-simbolo,
+  .revelacao-rotulo,
+  .revelacao-numero,
+  .revelacao-ordem,
+  .revelacao-continuar {
+    animation: none;
+  }
+
+  .luz {
+    opacity: 0.6;
+  }
+
+  .roleta,
+  .sorteio[data-fase="girando"] .roleta {
+    scale: 1;
+  }
+
+  .roleta-onda {
+    display: none;
+  }
+}
