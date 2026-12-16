@@ -11,10 +11,8 @@ import "./sorteio.css";
  * É ferramenta de evento, não página de marketing: fica fora da busca e do
  * sitemap.
  *
- * FORA DO AR: a pasta se chama `_sorteio`, e pasta com sublinhado na frente
- * é privada no App Router — o Next não gera rota para ela, então /sorteio dá
- * 404. O código fica guardado para o próximo sorteio: para voltar a abrir, é
- * só renomear a pasta de volta para `sorteio`.
+ * Para tirar do ar de novo sem perder o código: renomear a pasta para
+ * `_sorteio` (pasta com sublinhado é privada no App Router e não vira rota).
  */
 export const metadata: Metadata = {
   title: "Sorteio",

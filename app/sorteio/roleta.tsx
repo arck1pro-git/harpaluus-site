@@ -52,8 +52,12 @@ function agendar(m: { timers: number[] }, ms: number, fn: () => void) {
  *
  * Sai no máximo `VAGAS` códigos, nunca o mesmo duas vezes, e a tela não mostra
  * quantos participam (2026-12-16, pedido dele): o contador é dos sorteados.
+ *
+ * `resultadoFixo` faz todo giro parar nesse código. Serve SÓ para regravar o
+ * vídeo de um resultado que já saiu no sorteio de verdade (/sorteio/v2). Sem
+ * ele, o resultado sai do `crypto`, ao acaso — é o caso de /sorteio.
  */
-export function Roleta() {
+export function Roleta({ resultadoFixo }: { resultadoFixo?: string } = {}) {
   const [historico, setHistorico] = useState<string[]>([]);
   const [fase, setFase] = useState<Fase>("pronto");
   const [revelacao, setRevelacao] = useState<Revelacao>("fechada");
@@ -107,7 +111,7 @@ export function Roleta() {
     m.ocupado = true;
 
     const reduzido = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const resultado = escolher(pool);
+    const resultado = resultadoFixo ?? escolher(pool);
     const momentos = cronograma(reduzido);
     const seq = sequencia(resultado, pool, momentos.length);
     const duracao = momentos[momentos.length - 1];
@@ -261,7 +265,7 @@ export function Roleta() {
       }
     };
     m.quadro = requestAnimationFrame(passo);
-  }, [historico, somLigado, revelacao]);
+  }, [historico, somLigado, revelacao, resultadoFixo]);
 
   const fecharRevelacao = useCallback(() => {
     if (revelacao !== "aberta") return;
