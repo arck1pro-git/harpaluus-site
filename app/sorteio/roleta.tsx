@@ -54,7 +54,7 @@ function agendar(m: { timers: number[] }, ms: number, fn: () => void) {
  * quantos participam (2026-12-16, pedido dele): o contador é dos sorteados.
  *
  * `resultadoFixo` faz todo giro parar nesse código. Serve SÓ para regravar o
- * vídeo de um resultado que já saiu no sorteio de verdade (/sorteio/v2). Sem
+ * vídeo de um resultado que já saiu no sorteio de verdade (/sorteio/sorteador). Sem
  * ele, o resultado sai do `crypto`, ao acaso — é o caso de /sorteio.
  */
 export function Roleta({ resultadoFixo }: { resultadoFixo?: string } = {}) {
