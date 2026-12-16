@@ -11,7 +11,7 @@ import { criarConfete, type Confete } from "./confete";
 import { criarPoeira, type Poeira } from "./poeira";
 import { Aro, Borrao, Disco, Luzes, Ponteiro } from "./roda";
 import { criarSom, type Som } from "./som";
-import { aleatorio, cronograma, escolher, ESPERA, MAX, MIN, sequencia, TODOS } from "./sorteio";
+import { aleatorio, cronograma, escolher, ESPERA, sequencia, TODOS, VAGAS } from "./sorteio";
 
 type Fase = "pronto" | "girando" | "revelado";
 type Revelacao = "fechada" | "aberta" | "fechando";
@@ -49,12 +49,14 @@ function agendar(m: { timers: number[] }, ms: number, fn: () => void) {
  * O roteiro de um sorteio: recuo → giro com a luz correndo no aro → o número
  * freia e pousa no visor → a tela escurece e o número sobe gigante, com
  * raios, confete e sino → um toque (ou espaço) volta para a roleta.
+ *
+ * Sai no máximo `VAGAS` códigos, nunca o mesmo duas vezes, e a tela não mostra
+ * quantos participam (2026-12-16, pedido dele): o contador é dos sorteados.
  */
 export function Roleta() {
-  const [historico, setHistorico] = useState<number[]>([]);
+  const [historico, setHistorico] = useState<string[]>([]);
   const [fase, setFase] = useState<Fase>("pronto");
   const [revelacao, setRevelacao] = useState<Revelacao>("fechada");
-  const [semRepetir, setSemRepetir] = useState(true);
   const [somLigado, setSomLigado] = useState(true);
 
   const telaCheia = useSyncExternalStore(
@@ -92,15 +94,15 @@ export function Roleta() {
     troca: null as Animation | null,
   });
 
-  const disponiveis = semRepetir ? TODOS.filter((n) => !historico.includes(n)) : TODOS;
-  const esgotado = disponiveis.length === 0;
+  const encerrado = historico.length >= VAGAS || historico.length >= TODOS.length;
   const ultimo = historico.at(-1);
   const girando = fase === "girando";
 
   const sortear = useCallback(() => {
     const m = motor.current;
     if (m.ocupado || revelacao !== "fechada") return;
-    const pool = semRepetir ? TODOS.filter((n) => !historico.includes(n)) : TODOS;
+    if (historico.length >= VAGAS) return;
+    const pool = TODOS.filter((n) => !historico.includes(n));
     if (pool.length === 0) return;
     m.ocupado = true;
 
@@ -151,7 +153,7 @@ export function Roleta() {
       m.poeira?.intensidade(1 + vDisco / 80);
     };
 
-    const trocar = (n: number, ate: number) => {
+    const trocar = (n: string, ate: number) => {
       if (!numero) return;
       numero.textContent = String(n);
       m.troca?.cancel();
@@ -171,7 +173,7 @@ export function Roleta() {
       }
     };
 
-    const pousar = (n: number) => {
+    const pousar = (n: string) => {
       if (numero) {
         numero.textContent = String(n);
         m.troca?.cancel();
@@ -259,7 +261,7 @@ export function Roleta() {
       }
     };
     m.quadro = requestAnimationFrame(passo);
-  }, [historico, semRepetir, somLigado, revelacao]);
+  }, [historico, somLigado, revelacao]);
 
   const fecharRevelacao = useCallback(() => {
     if (revelacao !== "aberta") return;
@@ -325,10 +327,10 @@ export function Roleta() {
 
   const rotuloBotao = girando
     ? "Sorteando"
-    : esgotado
-      ? "Todos sorteados"
+    : encerrado
+      ? "Sorteio encerrado"
       : historico.length
-        ? "Sortear de novo"
+        ? `Sortear o ${historico.length + 1}º`
         : "Sortear";
   const anuncio = girando ? "Sorteando…" : fase === "revelado" && ultimo !== undefined ? `Número sorteado: ${ultimo}` : "";
 
@@ -337,18 +339,14 @@ export function Roleta() {
 
   return (
     <main className="sorteio" data-fase={fase}>
-      <h1 className="sr-only">
-        Sorteio de números de {MIN} a {MAX} · Amaan Incorporadora
-      </h1>
+      <h1 className="sr-only">Sorteio das pesquisas · Amaan Incorporadora</h1>
       <canvas ref={poeiraRef} className="sorteio-poeira" aria-hidden />
 
       <header className="sorteio-topo entra-topo">
         <Image src={logo} alt="Amaan Incorporadora" className="sorteio-logo" sizes="200px" loading="eager" />
         <div className="sorteio-titulo">
           <p className="sorteio-rotulo">Sorteio</p>
-          <p className="sorteio-faixa">
-            Números de {MIN} a {MAX}
-          </p>
+          <p className="sorteio-faixa">{VAGAS} números serão sorteados</p>
         </div>
       </header>
 
@@ -408,7 +406,7 @@ export function Roleta() {
             type="button"
             className="botao-sortear"
             onClick={sortear}
-            disabled={girando || esgotado}
+            disabled={girando || encerrado}
             data-girando={girando}
           >
             <span>{rotuloBotao}</span>
@@ -422,11 +420,9 @@ export function Roleta() {
       <footer className="sorteio-base entra-base">
         <p className="historico-cabeca">
           <span>Sorteados</span>
-          {semRepetir && (
-            <span className="historico-conta">
-              {historico.length}/{TODOS.length}
-            </span>
-          )}
+          <span className="historico-conta">
+            {historico.length}/{VAGAS}
+          </span>
         </p>
         {historico.length ? (
           <ol className="historico">
@@ -443,23 +439,10 @@ export function Roleta() {
         ) : (
           <p className="historico-vazio">Os números sorteados aparecem aqui</p>
         )}
-        {esgotado && !girando && (
-          <p className="historico-aviso">Todos os números já saíram. Reinicie para começar de novo.</p>
-        )}
+        {encerrado && !girando && <p className="historico-aviso">Os {VAGAS} números já foram sorteados.</p>}
       </footer>
 
       <div className="sorteio-controles entra-topo">
-        <button
-          type="button"
-          role="switch"
-          aria-checked={semRepetir}
-          className="chave"
-          onClick={() => setSemRepetir((v) => !v)}
-          disabled={girando}
-        >
-          <span className="chave-trilho" aria-hidden />
-          Sem repetir
-        </button>
         <button
           type="button"
           className="controle"
@@ -515,13 +498,7 @@ export function Roleta() {
               <span className="revelacao-numero">{ultimo}</span>
             </p>
             <p className="revelacao-ordem">
-              {historico.length}º sorteado
-              {semRepetir && disponiveis.length > 0 && (
-                <>
-                  <span aria-hidden> · </span>
-                  {disponiveis.length === 1 ? "resta 1 número" : `restam ${disponiveis.length} números`}
-                </>
-              )}
+              {historico.length}º sorteado de {VAGAS}
             </p>
           </div>
           {/* o clique sobe até o fundo, que já fecha */}

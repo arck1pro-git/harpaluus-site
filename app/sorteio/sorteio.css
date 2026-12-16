@@ -404,14 +404,17 @@
   filter: drop-shadow(0 0 calc(var(--tam) * 0.035) rgb(240 201 145 / 0.55));
 }
 
+/* o código (DD-NNNN, 7 caracteres) cabe na linha do meio do visor; os
+   algarismos de largura fixa não deixam o texto pular a cada troca */
 .roleta-numero {
   display: block;
   padding: 0.04em 0.06em 0.1em;
   font-family: var(--font-playfair), Georgia, serif;
-  font-size: calc(var(--tam) * 0.235);
+  font-size: calc(var(--tam) * 0.086);
   font-weight: 400;
   line-height: 1;
-  font-variant-numeric: lining-nums;
+  white-space: nowrap;
+  font-variant-numeric: lining-nums tabular-nums;
   background: linear-gradient(180deg, #fde9c6 0%, #f0c991 34%, #caa063 66%, #9a7440 100%);
   -webkit-background-clip: text;
   background-clip: text;
@@ -421,6 +424,7 @@
 }
 
 .roleta-numero[data-vazio="true"] {
+  font-size: calc(var(--tam) * 0.235);
   font-style: italic;
   animation: respira 3.4s ease-in-out infinite;
 }
@@ -620,8 +624,9 @@
   justify-items: center;
   align-content: center;
   gap: 5px;
-  width: 48px;
+  min-width: 48px;
   height: 56px;
+  padding: 0 12px;
   border: 1px solid rgb(240 201 145 / 0.2);
   background: rgb(17 23 41 / 0.55);
   backdrop-filter: blur(4px);
@@ -637,8 +642,10 @@
 
 .historico-numero {
   font-family: var(--font-playfair), Georgia, serif;
-  font-size: 23px;
+  font-size: 19px;
   line-height: 1;
+  white-space: nowrap;
+  font-variant-numeric: lining-nums tabular-nums;
   color: var(--s-creme);
 }
 
@@ -696,8 +703,7 @@
   transition: opacity 0.8s var(--ease-editorial);
 }
 
-.controle,
-.chave {
+.controle {
   height: 38px;
   border: 1px solid rgb(240 201 145 / 0.18);
   background: rgb(17 23 41 / 0.4);
@@ -716,60 +722,14 @@
   width: 38px;
 }
 
-.chave {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 0 14px 0 12px;
-  font-family: inherit;
-  font-size: 0.6875rem;
-  font-weight: 500;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-}
-
-.controle:hover:not(:disabled),
-.chave:hover:not(:disabled) {
+.controle:hover:not(:disabled) {
   border-color: rgb(240 201 145 / 0.6);
   color: var(--s-dourado-claro);
 }
 
-.controle:disabled,
-.chave:disabled {
+.controle:disabled {
   opacity: 0.4;
   cursor: default;
-}
-
-.chave-trilho {
-  position: relative;
-  width: 28px;
-  height: 16px;
-  border-radius: 999px;
-  background: rgb(163 170 186 / 0.25);
-  transition: background 0.3s var(--ease-editorial);
-}
-
-.chave-trilho::after {
-  content: "";
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--s-pedra-claro);
-  transition:
-    transform 0.3s var(--ease-editorial),
-    background 0.3s var(--ease-editorial);
-}
-
-.chave[aria-checked="true"] .chave-trilho {
-  background: linear-gradient(90deg, var(--s-dourado-medio), var(--s-dourado-claro));
-}
-
-.chave[aria-checked="true"] .chave-trilho::after {
-  transform: translateX(12px);
-  background: var(--s-azul-escuro);
 }
 
 /* --- palco: tela deitada ------------------------------------------------- */
@@ -822,12 +782,13 @@
   }
 
   .historico-item {
-    width: 56px;
+    min-width: 56px;
     height: 66px;
+    padding: 0 14px;
   }
 
   .historico-numero {
-    font-size: 28px;
+    font-size: 22px;
   }
 
   .historico-vazio,
@@ -979,8 +940,10 @@
 
 .revelacao-numero-caixa {
   filter: drop-shadow(0 0 0.06em rgb(240 201 145 / 0.5)) drop-shadow(0 0.03em 0.02em rgb(0 0 0 / 0.55));
-  font-size: min(56dvh, 62vw);
+  /* o código tem 7 caracteres: a largura da tela é quem manda */
+  font-size: min(34dvh, 21vw);
   line-height: 0.92;
+  white-space: nowrap;
   margin: 0.04em 0 0.05em;
 }
 
@@ -989,7 +952,7 @@
   padding: 0 0.04em 0.06em;
   font-family: var(--font-playfair), Georgia, serif;
   font-weight: 400;
-  font-variant-numeric: lining-nums;
+  font-variant-numeric: lining-nums tabular-nums;
   background: linear-gradient(
     100deg,
     #9a7440 0%,

@@ -1,11 +1,17 @@
 /**
- * Regras do sorteio, sem nada de tela: o intervalo de números, o sorteio em si
- * e o roteiro de números que pisca na roleta até parar no resultado.
+ * Regras do sorteio, sem nada de tela: quem concorre, quantos saem, o sorteio
+ * em si e o roteiro de códigos que pisca na roleta até parar no resultado.
+ *
+ * 2026-12-16: deixou de ser número de 0 a 10 e passou a sortear os códigos das
+ * pesquisas (`participantes.ts`), 2 ganhadores, sem repetir e sem mostrar
+ * quantos participam (pedido dele).
  */
+import { PARTICIPANTES } from "./participantes";
 
-export const MIN = 0;
-export const MAX = 10;
-export const TODOS: readonly number[] = Array.from({ length: MAX - MIN + 1 }, (_, i) => MIN + i);
+export const TODOS: readonly string[] = PARTICIPANTES;
+
+/** Quantos códigos o sorteio tira. Depois disso a roleta para. */
+export const VAGAS = 2;
 
 /** Recuo da roleta antes de soltar o giro, em ms. */
 export const ESPERA = 380;
@@ -51,16 +57,16 @@ export function cronograma(reduzido: boolean): number[] {
 }
 
 /**
- * Os números que passam pelo visor, terminando no resultado.
+ * Os códigos que passam pelo visor, terminando no resultado.
  *
  * Nunca o mesmo duas vezes seguidas (a troca precisa aparecer), e o penúltimo
- * nunca é o resultado. A cauda lenta, quando dá para ler, só mostra números
- * que ainda podem sair: com "sem repetir" ligado, piscar um número que já foi
- * sorteado confundiria a plateia justamente no fim.
+ * nunca é o resultado. A cauda lenta, quando dá para ler, só mostra códigos
+ * que ainda podem sair: piscar um código que já foi sorteado confundiria a
+ * plateia justamente no fim.
  */
-export function sequencia(resultado: number, disponiveis: readonly number[], total: number): number[] {
-  const seq: number[] = [];
-  let anterior = -1;
+export function sequencia(resultado: string, disponiveis: readonly string[], total: number): string[] {
+  const seq: string[] = [];
+  let anterior: string | null = null;
   for (let k = 0; k < total - 1; k++) {
     const cauda = k >= total - 6 && disponiveis.length > 2;
     const penultimo = k === total - 2;
